@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Сборщик Город
 // @namespace    gorod-collector
-// @version      1.3
+// @version      1.5
 // @updateURL    https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @downloadURL  https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @description  Фоновый сборщик городского монитора: раз в минуту тихо обновляет данные, работает на любой открытой странице системы.
@@ -19,6 +19,8 @@
   const RELAY_TOKEN = 'aV4$rUd8';
   const APP = '600', PAGE = '148', REGION_STATIC = 'rep_plan2';
   const INTERVAL_MS = 60000;
+  const STALE_MIN = 720;      // отметка без выезда старше 12 ч не показывается совсем
+  const STALE_MARK_MIN = 240; // старше 4 ч без выезда (или рейс уже завершён) — показываем как «зависшую»
   const ARR_TOL_MIN = 5;      // опоздание на постановку считается, если больше N мин
   const DEP_ALERT_MIN = 10;   // уведомлять о задержке выезда от N мин
   const TG_TOKEN = '';        // токен Telegram-бота для уведомлений (пусто — без уведомлений)
@@ -222,6 +224,7 @@
       u.sort((t, e) => t.ts - e.ts));
     const p = new Map();
     (o.forEach((t) => {
+      // завершённые рейсы учитываем, но такую машину помечаем как «зависшую» (см. sl ниже)
       if (t.cancelled || !t.plate || "Создан" === t.st) return;
       const e = Math.min(Math.max(t.segs.length, 1), 4);
       let n = null;
@@ -238,7 +241,7 @@
         const n = t.t,
           o = l(n.city);
         if ("A" === t.type) {
-          if ((s.getTime() - t.ts) / 6e4 > 720) return;
+          if ((s.getTime() - t.ts) / 6e4 > STALE_MIN) return;
           const r = h(n.segs[t.k] || ""),
             a = n.pd[t.k],
             i = a && a < s ? "red" : /погрузк/i.test(n.st) ? "orange" : "blue";
@@ -246,7 +249,9 @@
           const pa = n.pl[t.k],
             arrLate = pa ? Math.round((t.ts - pa.getTime()) / 6e4) : 0,
             al = arrLate > ARR_TOL_MIN ? arrLate : 0,
-            dl = a && a < s ? Math.round((s - a) / 6e4) : 0,
+            // зависшая: рейс уже завершён, а выезда с точки нет, или стоит без выезда дольше STALE_MARK_MIN
+            sl = n.done || (s.getTime() - t.ts) / 6e4 > STALE_MARK_MIN ? 1 : 0,
+            dl = !n.done && a && a < s ? Math.round((s - a) / 6e4) : 0,
             // критично: машина на складе/хабе (тормозит все точки) или рейс точка PP → склад
             cr = "hub" === r.k || n.segs.some((x) => /\bPP\s*\d*|PickUp|Pick-Up|^ПП/i.test(x)) ? 1 : 0;
           dl > 0 &&
@@ -263,12 +268,13 @@
               num: r.num,
               c: [],
             }),
-            o.tiles.get(r.key).c.push({ n: e, cl: i, ts: t.ts, al: al, dl: dl, cr: cr }),
+            o.tiles.get(r.key).c.push({ n: e, cl: sl ? "stale" : i, ts: t.ts, al: al, dl: dl, cr: cr, sl: sl }),
             o.cars.set(e, 1));
         } else {
+          if (n.done) return;
           const r = h(n.segs[t.k + 1] || ""),
             a = n.pl[t.k + 1];
-          if ((s.getTime() - t.ts) / 6e4 > 720) return;
+          if ((s.getTime() - t.ts) / 6e4 > STALE_MIN) return;
           o.route.push({
             n: e,
             cl: a && a < s ? "red" : "blue",

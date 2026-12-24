@@ -65,6 +65,7 @@
   .plates{flex:1;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px}
   .plate{padding:4px 9px;border-radius:5px;font-weight:800;font-size:12px;border:1px solid #0f172a;height:fit-content;white-space:nowrap;text-align:center}
   .plate.blue{background:var(--blue)}.plate.orange{background:var(--orange)}.plate.red{background:var(--red)}
+  .plate.stale,.tag.stale{background:#475569 !important;color:#cbd5e1 !important;border:1px dashed #94a3b8 !important;font-style:italic}
   .plate.more{background:#475569;font-weight:700}
   .no-signal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center}
   .no-signal.show{display:flex}
@@ -192,7 +193,7 @@
   </div>
   <div class="m-body" id="m-body"></div>
   <div class="m-err" id="m-err"></div>
-  <div class="m-foot"><span><i style="background:#c2410c"></i>погрузка</span><span><i style="background:#1d4ed8"></i>прочее</span><span><i style="background:#b91c1c"></i>время по плану прошло</span><span><b>⏱N</b> задержка выезда</span><span><b style="background:#facc15;color:#422006;padding:0 3px;border-radius:3px">+N</b> опоздал на постановку</span></div>
+  <div class="m-foot"><span><i style="background:#c2410c"></i>погрузка</span><span><i style="background:#1d4ed8"></i>прочее</span><span><i style="background:#b91c1c"></i>время по плану прошло</span><span><b>⏱N</b> задержка выезда</span><span><b style="background:#facc15;color:#422006;padding:0 3px;border-radius:3px">+N</b> опоздал на постановку</span><span><b style="border:1px dashed #94a3b8;background:#475569;padding:0 3px;border-radius:3px;font-style:italic">серый</b> зависла</span></div>
 </div>
 
 <div class="col left">
@@ -302,7 +303,7 @@ function renderAlerts() {
 
 // маркеры: ⏱N — задержка выезда; +N (жёлтый) — опоздал на постановку; мигает — приехал вовремя, но не выехал
 const marks = (p) => (p.dl > 0 ? `<span class="mk">⏱${p.dl}</span>` : '') + (p.al > 0 ? `<span class="mk a">+${p.al}</span>` : '');
-const stuck = (p) => p.dl > 0 && !(p.al > 0);
+const stuck = (p) => !p.sl && p.dl > 0 && !(p.al > 0);
 const plateH = (p) => `<div class="plate ${esc(p.cl)} ${stuck(p) ? 'stuck' : ''}">${esc(p.n)}${marks(p)}</div>`;
 const fillPlates = (el, items) => {
   if (!items.length) { el.innerHTML = ''; return; }
