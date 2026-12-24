@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Сборщик Город
 // @namespace    gorod-collector
-// @version      1.5
+// @version      1.6
 // @updateURL    https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @downloadURL  https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @description  Фоновый сборщик городского монитора: раз в минуту тихо обновляет данные, работает на любой открытой странице системы.
@@ -268,7 +268,8 @@
               num: r.num,
               c: [],
             }),
-            o.tiles.get(r.key).c.push({ n: e, cl: sl ? "stale" : i, ts: t.ts, al: al, dl: dl, cr: cr, sl: sl }),
+            o.tiles.get(r.key).c.push({ n: e, cl: sl ? "stale" : i, ts: t.ts, al: al, dl: dl, cr: cr, sl: sl,
+              rt: n.segs.join(" - "), fa: d(new Date(t.ts)), pa: pa ? d(pa) : "", pd: a ? d(a) : "", drv: n.drv, st: n.st }),
             o.cars.set(e, 1));
         } else {
           if (n.done) return;
@@ -280,6 +281,7 @@
             cl: a && a < s ? "red" : "blue",
             to: r.l,
             ts: t.ts,
+            rt: n.segs.join(" - "), fd: d(new Date(t.ts)), pa: a ? d(a) : "", drv: n.drv, st: n.st,
           });
         }
       }));
