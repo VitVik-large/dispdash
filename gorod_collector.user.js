@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         Сборщик Город
 // @namespace    gorod-collector
-// @version      1.0
+// @version      1.3
+// @updateURL    https://dispdash.kyransyncro.asia/gorod_collector.user.js
+// @downloadURL  https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @description  Фоновый сборщик городского монитора: раз в минуту тихо обновляет данные, работает на любой открытой странице системы.
 // @match        https://hub.zammler.kz/ords/*
 // @run-at       document-idle
