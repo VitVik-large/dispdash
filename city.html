@@ -6,6 +6,16 @@
 <meta name="theme-color" content="#0f172a">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Городской монитор — экран</title>
+<script>
+// на телефоне сразу открываем мобильную версию (ПК/ТВ остаются здесь; принудительно ПК-вид: ?desk=1)
+(function () {
+  try {
+    const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    const small = Math.min(screen.width, screen.height) < 768;
+    if (touch && small && !/[?&]desk=1/.test(location.search)) location.replace(location.href.replace(/city\.html/, 'city-mobile.html'));
+  } catch (e) {}
+})();
+</script>
 <style>
   :root{--bg:#0f172a;--accent:#1e3a8a;--blue:#3b82f6;--orange:#f97316;--red:#ef4444;--green:#10b981}
   *{box-sizing:border-box}
@@ -65,6 +75,9 @@
   .plates{flex:1;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px}
   .plate{padding:4px 9px;border-radius:5px;font-weight:800;font-size:12px;border:1px solid #0f172a;height:fit-content;white-space:nowrap;text-align:center}
   .plate.blue{background:var(--blue)}.plate.orange{background:var(--orange)}.plate.red{background:var(--red)}
+  .tip{position:fixed;z-index:10000;display:none;pointer-events:none;max-width:340px;background:#0b1220;color:#e2e8f0;border:1px solid #38bdf8;border-radius:10px;padding:8px 11px;font:13px/1.45 sans-serif;white-space:pre-line;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .tip b{color:#fff}
+  [data-tip]{cursor:help}
   .plate.stale,.tag.stale{background:#475569 !important;color:#cbd5e1 !important;border:1px dashed #94a3b8 !important;font-style:italic}
   .plate.more{background:#475569;font-weight:700}
   .no-signal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center}
@@ -180,6 +193,7 @@
 </style>
 </head>
 <body>
+<div class="tip" id="tip" role="tooltip"></div>
 <div class="no-signal" id="no-signal"><div class="no-signal-box">
   <h1>⚠ НЕТ СИГНАЛА</h1><p>Проверьте сборщик «Город»: открыта ли вкладка системы и выполнен ли вход</p><div class="sub" id="no-signal-detail"></div>
 </div></div>
@@ -208,7 +222,7 @@
     <div class="top"><span class="title" id="yard-title">ТОЧКИ</span><span class="meta" id="yard-time">—</span></div>
   </div>
   <div class="count" id="yard-count"></div>
-  <div class="legend">🟧 погрузка &nbsp; 🟦 Ожидание &nbsp; 🟥 время по плану прошло &nbsp; <span style="border:1px dashed #94a3b8;background:#475569;padding:0 4px;border-radius:3px;font-style:italic">серый</span> зависла (рейс закрыт или нет выезда &gt;4 ч) &nbsp; <b>⏱N</b> задержка выезда, мин &nbsp; <b style="background:#facc15;color:#422006;padding:0 3px;border-radius:3px">+N</b> опоздал на постановку &nbsp; мигает — приехал вовремя, но не выехал</div>
+  <div class="legend">🟧 погрузка &nbsp; 🟦 прочее &nbsp; 🟥 время по плану прошло &nbsp; <span style="border:1px dashed #94a3b8;background:#475569;padding:0 4px;border-radius:3px;font-style:italic">серый</span> зависла (рейс закрыт или нет выезда &gt;4 ч) &nbsp; <b>⏱N</b> задержка выезда, мин &nbsp; <b style="background:#facc15;color:#422006;padding:0 3px;border-radius:3px">+N</b> опоздал на постановку &nbsp; мигает — приехал вовремя, но не выехал</div>
   <div class="yard" id="yard"></div>
   <div class="err" id="err"></div>
 </div>
@@ -291,8 +305,46 @@ function renderAlerts() {
 
 // маркеры: ⏱N — задержка выезда; +N (жёлтый) — опоздал на постановку; мигает — приехал вовремя, но не выехал
 const marks = (p) => (p.dl > 0 ? `<span class="mk">⏱${p.dl}</span>` : '') + (p.al > 0 ? `<span class="mk a">+${p.al}</span>` : '');
+// всплывающая подсказка по номеру: маршрут, факт приезда, план выезда
+const tipOf = (p) => !p || !p.rt ? '' : [
+  p.rt,
+  p.drv ? 'Водитель: ' + p.drv : '',
+  p.fa ? 'Приезд факт: ' + p.fa + (p.al > 0 ? ' (опоздание +' + p.al + ' мин)' : '') : '',
+  p.pa && p.fa ? 'Приезд план: ' + p.pa : '',
+  p.pd ? 'Выезд план: ' + p.pd + (p.dl > 0 ? ' (задержка +' + p.dl + ' мин)' : '') : '',
+  p.fd ? 'Выезд факт: ' + p.fd : '',
+  p.fd && p.pa ? 'Прибытие план: ' + p.pa : '',
+  p.st ? 'Статус рейса: ' + p.st : '',
+  p.sl ? 'Похоже, зависла: нет отметки выезда' : ''
+].filter(Boolean).join('\n');
+const tipAttr = (p) => { const t = tipOf(p); return t ? ` data-tip="${esc(t)}"` : ''; };
+(function initTip() {
+  const tip = document.getElementById('tip');
+  let pinned = null;
+  const place = (x, y) => {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(x + 14, innerWidth - w - 6)) + 'px';
+    tip.style.top = (y + 18 + h > innerHeight ? Math.max(6, y - h - 12) : y + 18) + 'px';
+  };
+  const show = (el, x, y) => { tip.textContent = el.getAttribute('data-tip'); tip.style.display = 'block'; place(x, y); };
+  const hide = () => { tip.style.display = 'none'; pinned = null; };
+  document.addEventListener('mousemove', (e) => {
+    if (pinned) return;
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el) show(el, e.clientX, e.clientY); else tip.style.display = 'none';
+  });
+  // телефон/планшет: подсказка по нажатию, второе нажатие — скрыть
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { hide(); return; }
+    if (pinned === el) { hide(); return; }
+    const r = el.getBoundingClientRect();
+    show(el, r.left, r.bottom - 10); pinned = el;
+  });
+  document.addEventListener('scroll', hide, true);
+})();
 const stuck = (p) => !p.sl && p.dl > 0 && !(p.al > 0);
-const plateH = (p) => `<div class="plate ${esc(p.cl)} ${stuck(p) ? 'stuck' : ''}">${esc(p.n)}${marks(p)}</div>`;
+const plateH = (p) => `<div class="plate ${esc(p.cl)} ${stuck(p) ? 'stuck' : ''}"${tipAttr(p)}>${esc(p.n)}${marks(p)}</div>`;
 const fillPlates = (el, items) => {
   if (!items.length) { el.innerHTML = ''; return; }
   el.innerHTML = items.map(plateH).join('');
@@ -332,7 +384,7 @@ function renderYard() {
     `<div class="pgrid" id="pgrid"></div>`;
   hubs.forEach((t, i) => fillPlates($('hp' + i), t.c));
   if ($('rp')) {
-    const rp = $('rp'), items = c.route.map((r) => ({ n: `${r.n} → ${r.to}`, cl: r.cl }));
+    const rp = $('rp'), items = c.route.map((r) => ({ ...r, n: `${r.n} → ${r.to}`, cl: r.cl }));
     fillPlates(rp, items);
   }
   // сетка точек: подбираем число колонок так, чтобы плитки были максимально крупными и всё влезло без прокрутки
@@ -362,7 +414,7 @@ function renderYard() {
     const k = t.c.length, shown = t.c, extra = 0;
     const fk = k <= 1 ? fs : Math.max(9, Math.floor(fs * (k === 2 ? 0.8 : k === 3 ? 0.68 : 0.58)));
     return `<div class="ptile ${t.c.length ? 'busy' : 'dim'} ${t.c.some((p) => p.dl > 0) ? 'alarm' : ''}"><div class="pl" style="font-size:${Math.max(9, Math.floor(fs * .8))}px">${esc(t.l)}</div>
-      <div class="pc ${k > 1 ? 'multi' : ''}">${shown.map((p) => `<div class="pw"><div class="plate ${esc(p.cl)} ${stuck(p) ? 'stuck' : ''}" style="font-size:${fk}px;padding:2px 4px">${esc(p.n)}</div>${marks(p) ? `<div class="mks" style="font-size:${Math.max(9, Math.floor(fk * .75))}px">${marks(p)}</div>` : ''}</div>`).join('')}${extra > 0 ? `<div class="plate more" style="font-size:${Math.max(9, fs - 3)}px;padding:1px 4px">+${extra}</div>` : ''}</div></div>`;
+      <div class="pc ${k > 1 ? 'multi' : ''}">${shown.map((p) => `<div class="pw"><div class="plate ${esc(p.cl)} ${stuck(p) ? 'stuck' : ''}"${tipAttr(p)} style="font-size:${fk}px;padding:2px 4px">${esc(p.n)}</div>${marks(p) ? `<div class="mks" style="font-size:${Math.max(9, Math.floor(fk * .75))}px">${marks(p)}</div>` : ''}</div>`).join('')}${extra > 0 ? `<div class="plate more" style="font-size:${Math.max(9, fs - 3)}px;padding:1px 4px">+${extra}</div>` : ''}</div></div>`;
   }).join('');
 }
 
