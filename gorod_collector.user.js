@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Сборщик Город
 // @namespace    gorod-collector
-// @version      1.6
+// @version      1.7
 // @updateURL    https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @downloadURL  https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @description  Фоновый сборщик городского монитора: раз в минуту тихо обновляет данные, работает на любой открытой странице системы.
@@ -18,6 +18,7 @@
   const RELAY_URL = 'https://script.google.com/macros/s/AKfycbwQ5L-KaRgs4NGxzjuUKydye-n4PdzJcunz_yFl5l7Nvta5LIA6GHTxZcA_8IbKTEqWTg/exec';
   const RELAY_TOKEN = 'aV4$rUd8';
   const APP = '600', PAGE = '148', REGION_STATIC = 'rep_plan2';
+  const VER = '1.7';
   const INTERVAL_MS = 60000;
   const STALE_MIN = 720;      // отметка без выезда старше 12 ч не показывается совсем
   const STALE_MARK_MIN = 240; // старше 4 ч без выезда (или рейс уже завершён) — показываем как «зависшую»
@@ -383,8 +384,9 @@
   }
 
   // ---------- 3. Тихий запрос строк таблицы ----------
-  const today = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`; };
-  function buildBody(tpl, firstRow, useKeys) {
+  const dayStr = (d) => { const p = x => String(x).padStart(2, '0'); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`; };
+  const today = () => dayStr(new Date());
+  function buildBody(tpl, firstRow, useKeys, day) {
     const q = new URLSearchParams(tpl.body);
     const j = JSON.parse(q.get('p_json'));
     if (useKeys && keys) {
@@ -395,18 +397,19 @@
       if (keys.ajaxId && j.regions && j.regions[0] && j.regions[0].ajaxIdentifier) j.regions[0].ajaxIdentifier = keys.ajaxId;
     }
     // всегда «сегодня» и «показать данные»
-    const want = { P148_DATE_FROM_FACT: today(), P148_DATE_TO_FACT: today(), P148_SHOW_DATA: '1' };
+    const D = day ? dayStr(day) : today();
+    const want = { P148_DATE_FROM_FACT: D, P148_DATE_TO_FACT: D, P148_SHOW_DATA: '1' };
     const items = j.pageItems && j.pageItems.itemsToSubmit;
     if (Array.isArray(items)) items.forEach(it => { if (it && it.n in want) it.v = want[it.n]; });
     j.regions[0].fetchData = { version: 1, firstRow, maxRows: 100 };
     q.set('p_json', JSON.stringify(j));
     return q.toString();
   }
-  async function fetchPage(tpl, firstRow, useKeys) {
+  async function fetchPage(tpl, firstRow, useKeys, day) {
     const res = await fetch(tpl.url, {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-      body: buildBody(tpl, firstRow, useKeys)
+      body: buildBody(tpl, firstRow, useKeys, day)
     });
     const txt = await res.text();
     let o; try { o = JSON.parse(txt); } catch (e) { throw new Error('ответ не JSON (сессия?)'); }
@@ -415,14 +418,56 @@
     if (!Array.isArray(vals)) throw new Error('в ответе нет строк таблицы');
     return vals;
   }
-  async function fetchAll(tpl, useKeys) {
+  async function fetchAll(tpl, useKeys, day) {
     const rows = new Map();
     for (let first = 1, n = 0; n < 40; n++, first += 100) {
-      const vals = await fetchPage(tpl, first, useKeys);
+      const vals = await fetchPage(tpl, first, useKeys, day);
       vals.forEach(r => rows.set(a(r[0]), r));
       if (vals.length < 100) break;
     }
     return [...rows.values()];
+  }
+
+  // ---------- Проверка плана: рейсы по плану на день против рейсов с фактом приезда в этот день ----------
+  const PLAN_YDAY_EVERY_MS = 60 * 60000;   // вчерашний день пересчитываем раз в час (факты иногда вносят позже)
+  function planStats(list, day) {
+    const same = (x) => x && x.toDateString() === day.toDateString();
+    const cities = {};
+    list.forEach((r) => {
+      const st = a(r[t.ST]).trim();
+      if (/отмен/i.test(st)) return;
+      const pl = t.PL.map((i) => c(a(r[i]))), fa = t.FA.map((i) => c(a(r[i])));
+      const planned = same(pl.find(Boolean)), fact = fa.some(same);
+      if (!planned && !fact) return;
+      const city = a(r[t.CITY]).trim() || '—', car = a(r[t.CAR]).trim(), plate = g(car) || car || '—';
+      const C = cities[city] = cities[city] || {};
+      const x = C[plate] = C[plate] || { n: plate, car, drv: a(r[t.DRV]).replace(/\s*\(\d+\)\s*$/, '').trim(), plan: 0, fact: 0, trips: [] };
+      if (planned) x.plan++;
+      if (fact) x.fact++;
+      const firstFact = fa.find(same);
+      x.trips.push({ id: a(r[t.ID]), rt: y(a(r[t.ROUTE])).segs.join(' - '), st, p: planned ? 1 : 0, f: fact ? 1 : 0,
+                     pt: pl.find(Boolean) ? d(pl.find(Boolean)) : '', ft: firstFact ? d(firstFact) : '' });
+    });
+    const out = {};
+    Object.keys(cities).forEach((city) => {
+      const all = Object.values(cities[city]);
+      out[city] = {
+        cars: all.length, plan: all.reduce((s, x) => s + x.plan, 0), fact: all.reduce((s, x) => s + x.fact, 0),
+        bad: all.filter((x) => x.plan !== x.fact).sort((a, b) => Math.abs(b.fact - b.plan) - Math.abs(a.fact - a.plan) || a.n.localeCompare(b.n))
+      };
+    });
+    return { date: dayStr(day), at: new Date().toISOString(), cities: out };
+  }
+  async function planYesterday(tpl) {
+    const cached = ls.get('zcity_plan_yday');
+    const yd = new Date(); yd.setDate(yd.getDate() - 1);
+    if (cached && cached.date === dayStr(yd) && Date.now() - new Date(cached.at).getTime() < PLAN_YDAY_EVERY_MS) return cached;
+    try {
+      const rows = await fetchAll(tpl, usedKeys, yd);
+      const st = planStats(rows, yd);
+      ls.set('zcity_plan_yday', st);
+      return st;
+    } catch (e) { console.warn('[город] план за вчера', e); return cached && cached.date === dayStr(yd) ? cached : null; }
   }
 
   // ---------- Уведомления о задержке выезда (шлёт только тот ПК, что отправляет снимок) ----------
@@ -455,7 +500,7 @@
   }
 
   // ---------- 4. Цикл: только одна вкладка-«ведущая» ----------
-  let busy = false;
+  let busy = false, usedKeys = false;
   async function cycle(force) {
     if (busy) return;
     const last = ls.get(K_LAST) || 0;
@@ -467,10 +512,12 @@
       let list;
       try {
         list = await fetchAll(tpl, false);                       // 1) запрос ровно как сохранён со стр. 148
+        usedKeys = false;
       } catch (e1) {
         try {
           await refreshKeys(tpl);                                // 2) обновить ключи сессии и повторить
           list = await fetchAll(tpl, true);
+          usedKeys = true;
         } catch (e2) {
           if (/checksum|ORA-209|сессия|session/i.test(e2.message)) {
             localStorage.removeItem(K_TPL);                      // 3) шаблон устарел — попросить сохранить заново
@@ -505,9 +552,10 @@
       } catch (e) { /* монитор недоступен для чтения — просто отправляем */ }
 
       const r = m(list, new Date());
+      const plan = { today: planStats(list, new Date()), yday: await planYesterday(tpl) };
       const sentAt = new Date().toISOString();
       await fetch(RELAY_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ token: RELAY_TOKEN, src: SRC, updatedAt: sentAt, total: list.length, stats: r.stats, cities: r.cities, lates: r.lates }) });
+        body: JSON.stringify({ token: RELAY_TOKEN, src: SRC, ver: VER, updatedAt: sentAt, total: list.length, stats: r.stats, cities: r.cities, lates: r.lates, plan }) });
       ls.set(K_STATE, { total: list.length, day: dayKey, bad: 0, ok: Date.now(), sentAt });
       badge(`отправлено ${new Date().toLocaleTimeString('ru-RU').slice(0, 5)} · строк ${list.length} · ${SRC}`, 'ok');
       notifyDep(r.cities).catch((e) => console.warn('[город] telegram', e));

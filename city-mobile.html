@@ -68,6 +68,30 @@
   .tip{position:fixed;z-index:10000;display:none;pointer-events:none;max-width:340px;background:#0b1220;color:#e2e8f0;border:1px solid #38bdf8;border-radius:10px;padding:8px 11px;font:13px/1.45 sans-serif;white-space:pre-line;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .tip b{color:#fff}
   [data-tip]{cursor:help}
+  /* ===== Окно «Проверить план» ===== */
+  .pbtn{min-height:40px;padding:0 14px;border-radius:10px;border:2px solid #38bdf8;background:#0f172a;color:#fff;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+  .pm{position:fixed;inset:0;z-index:9000;background:rgba(2,6,23,.78);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+  .pm.show{display:flex}
+  .pm-box{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:16px;width:100%;max-width:920px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;max-height:92vh}
+  .pm-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #1e293b}
+  .pm-head h2{margin:0;font-size:18px;flex:1}
+  .pm-x{min-width:44px;min-height:44px;border:0;border-radius:10px;background:#1e293b;color:#fff;font-size:20px;cursor:pointer}
+  .pm-tabs{display:flex;gap:6px;padding:10px 16px 0}
+  .pm-tabs button{flex:1;min-height:42px;border:0;border-radius:10px;background:#1e293b;color:#94a3b8;font-weight:700;font-size:14px;cursor:pointer}
+  .pm-tabs button.on{background:#38bdf8;color:#0f172a}
+  .pm-sum{padding:10px 16px;font-size:13px;color:#94a3b8}
+  .pm-sum b{color:#fff}
+  .pm-list{overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
+  .pm-car{background:#1e293b;border-radius:12px;padding:10px 12px}
+  .pm-car .h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pm-car .n{font-weight:800;font-size:16px}
+  .pm-car .dr{color:#94a3b8;font-size:13px;flex:1;min-width:120px}
+  .pm-car .pf{font-size:14px;white-space:nowrap}
+  .pm-d{font-weight:800;border-radius:8px;padding:2px 8px;font-size:14px}
+  .pm-d.less{background:#7f1d1d;color:#fecaca}.pm-d.more{background:#78350f;color:#fde68a}
+  .pm-trips{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:#cbd5e1}
+  .pm-trips .ok{color:#86efac}.pm-trips .no{color:#fca5a5}.pm-trips .ex{color:#fde68a}
+  .pm-empty{padding:26px 16px;text-align:center;color:#94a3b8;font-size:15px}
   .plate.stale,.tag.stale{background:#475569 !important;color:#cbd5e1 !important;border:1px dashed #94a3b8 !important;font-style:italic}
   .plate.more{background:#475569;font-weight:700}
   .no-signal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center}
@@ -114,7 +138,8 @@
   .plate .mk.a{background:#facc15;color:#422006}
   .tag .mk{display:inline-block;margin-left:5px;padding:0 4px;border-radius:4px;font-size:.85em;background:rgba(0,0,0,.35)}.tag .mk.a{background:#facc15;color:#422006}
   .ptile .mks{line-height:1.2}.ptile .mks .mk{margin:0 2px;background:#7f1d1d;color:#fff;font-size:1em}.ptile .mks .mk.a{background:#facc15;color:#422006}
-  .plate.stuck,.tag.stuck{box-shadow:0 0 0 2px #fff,0 0 0 4px #ef4444;animation:blink 1s infinite}
+  .plate.stuck,.tag.stuck{box-shadow:0 0 0 2px #fff,0 0 0 4px #ef4444;animation:ring 1s infinite}
+  @keyframes ring{0%,100%{box-shadow:0 0 0 2px #fff,0 0 0 4px #ef4444}50%{box-shadow:0 0 0 2px #ef4444,0 0 10px 5px rgba(239,68,68,.75)}}
   .ptile.alarm{border-color:#ef4444;background:#3f1d24}
   .hubtile.alarm{border-color:#ef4444}
   .deps{flex:0 1 auto;max-height:42%;min-height:0;background:#fff;border-radius:12px;border-left:8px solid #b91c1c;padding:8px 14px;margin-bottom:10px;display:flex;flex-direction:column;overflow:hidden}
@@ -181,6 +206,14 @@
 </style>
 </head>
 <body>
+<div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+  <div class="pm-box">
+    <div class="pm-head"><h2 id="pm-title">Проверка плана</h2><button class="pm-x" aria-label="Закрыть" onclick="closePlan()">×</button></div>
+    <div class="pm-tabs" id="pm-tabs"></div>
+    <div class="pm-sum" id="pm-sum"></div>
+    <div class="pm-list" id="pm-list"></div>
+  </div>
+</div>
 <div class="tip" id="tip" role="tooltip"></div>
 <div class="no-signal" id="no-signal"><div class="no-signal-box">
   <h1>⚠ НЕТ СИГНАЛА</h1><p>Проверьте сборщик «Город»: открыта ли вкладка системы и выполнен ли вход</p><div class="sub" id="no-signal-detail"></div>
@@ -191,6 +224,7 @@
     <div class="m-top">
       <label>Город<select id="m-city" onchange="onCity(this.value)"></select></label>
       <div class="m-upd">Обновлено<b id="m-time">—</b></div>
+      <button class="pbtn" onclick="openPlan()">План</button>
     </div>
     <div class="m-kpi" id="m-kpi"></div>
     <div class="m-tabs" role="tablist" id="m-tabs"></div>
@@ -308,7 +342,7 @@ function renderAlerts() {
 // маркеры: ⏱N — задержка выезда; +N (жёлтый) — опоздал на постановку; мигает — приехал вовремя, но не выехал
 const marks = (p) => (p.dl > 0 ? `<span class="mk">⏱${p.dl}</span>` : '') + (p.al > 0 ? `<span class="mk a">+${p.al}</span>` : '');
 // всплывающая подсказка по номеру: маршрут, факт приезда, план выезда
-const tipOf = (p) => !p || !p.rt ? '' : [
+const tipOf = (p) => !p ? '' : !p.rt ? 'Нет подробностей: обновите «Сборщик Город» до версии 1.6' : [
   p.rt,
   p.drv ? 'Водитель: ' + p.drv : '',
   p.fa ? 'Приезд факт: ' + p.fa + (p.al > 0 ? ' (опоздание +' + p.al + ' мин)' : '') : '',
@@ -484,6 +518,41 @@ function renderMobile() {
   $('m-body').innerHTML = h;
 }
 
+// ===== Проверка плана: машины, у которых число рейсов по плану ≠ числу рейсов с фактом приезда =====
+let planDay = 'yday';
+function openPlan() { $('pm').classList.add('show'); renderPlan(); }
+function closePlan() { $('pm').classList.remove('show'); }
+function setPlanDay(d) { planDay = d; renderPlan(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlan(); });
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'pm') closePlan(); });
+function renderPlan() {
+  if (!$('pm').classList.contains('show')) return;
+  const P = (data && data.plan) || {};
+  const tabs = [['yday', 'Вчера', P.yday], ['today', 'Сегодня', P.today]];
+  $('pm-tabs').innerHTML = tabs.map(([k, l, v]) => `<button class="${planDay === k ? 'on' : ''}" onclick="setPlanDay('${k}')">${l}${v && v.date ? ' · ' + esc(v.date.slice(0, 5)) : ''}</button>`).join('');
+  $('pm-title').textContent = 'Проверка плана · ' + (curCity || '');
+  const day = P[planDay];
+  if (!data || !data.plan) { $('pm-sum').textContent = ''; $('pm-list').innerHTML = '<div class="pm-empty">Нет данных для проверки. Обновите «Сборщик Город» до версии 1.7.</div>'; return; }
+  if (!day) { $('pm-sum').textContent = ''; $('pm-list').innerHTML = '<div class="pm-empty">Данные за вчера ещё собираются, загляните через минуту.</div>'; return; }
+  const c = (day.cities || {})[curCity];
+  if (!c) { $('pm-sum').textContent = ''; $('pm-list').innerHTML = '<div class="pm-empty">Нет рейсов по этому городу.</div>'; return; }
+  const less = c.bad.filter((x) => x.fact < x.plan).length, more = c.bad.length - less;
+  $('pm-sum').innerHTML = `Машин <b>${c.cars}</b> · рейсов по плану <b>${c.plan}</b> · с фактом приезда <b>${c.fact}</b> · расхождений <b>${c.bad.length}</b>` +
+    (c.bad.length ? ` (меньше плана ${less}, больше ${more})` : '') + (planDay === 'today' ? ' · день ещё идёт' : '');
+  if (!c.bad.length) { $('pm-list').innerHTML = '<div class="pm-empty">✓ У всех машин число рейсов совпадает с планом</div>'; return; }
+  $('pm-list').innerHTML = c.bad.map((x) => {
+    const df = x.fact - x.plan;
+    const trips = x.trips.map((t) => {
+      const cls = t.p && t.f ? 'ok' : t.p ? 'no' : 'ex';
+      const mark = t.p && t.f ? '✓ выполнен' : t.p ? '✗ нет факта приезда' : '＋ вне плана этого дня';
+      return `<div class="${cls}">${mark} · ${esc(t.rt)}${t.pt ? ' · план ' + esc(t.pt) : ''}${t.ft ? ' · факт ' + esc(t.ft) : ''}${t.st ? ' · ' + esc(t.st) : ''}</div>`;
+    }).join('');
+    return `<div class="pm-car"><div class="h"><span class="n">${esc(x.n)}</span><span class="dr">${esc(x.drv)}</span>
+      <span class="pf">план ${x.plan} · факт ${x.fact}</span><span class="pm-d ${df < 0 ? 'less' : 'more'}">${df > 0 ? '+' : '−'}${Math.abs(df)}</span></div>
+      <div class="pm-trips">${trips}</div></div>`;
+  }).join('');
+}
+
 function render() {
   $('err').textContent = ''; if ($('m-err')) $('m-err').textContent = '';
   fillCitySelect();
@@ -493,7 +562,7 @@ function render() {
   $('count').textContent = 'ЗАГРУЖЕНО: ' + data.total;
   const rows = c ? c.rows : [];
   $('stats').innerHTML = rows.map((r) => `<div>${esc(r.s)}:<b> ${r.v}</b></div>`).join('') || 'Нет рейсов в работе';
-  renderMobile();
+  renderMobile(); renderPlan();
 }
 setInterval(renderMobile, 20000); // минуты до прибытия пересчитываются сами
 let rzT = null;
