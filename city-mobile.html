@@ -3,8 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#13274f">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Город">
+<meta name="description" content="Городской монитор: машины на точках и хабах, задержки выезда, прибытия.">
+<link rel="manifest" href="/manifest-city.json">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
 <title>Город</title>
 <style>
   :root{--bg:#0f172a;--accent:#1e3a8a;--blue:#3b82f6;--orange:#f97316;--red:#ef4444;--green:#10b981}
@@ -845,6 +852,18 @@ async function poll() {
   } finally { checkSignal(); setTimeout(poll, POLL_MS); }
 }
 poll();
+</script>
+<script>
+// приложение: сервис-воркер и ярлыки «План» / «Задержки» с иконки
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw-city.js', { scope: '/' }).catch((e) => console.warn('SW', e)));
+}
+(function () {
+  const o = new URLSearchParams(location.search).get('open');
+  if (!o) return;
+  const go = () => { try { if (o === 'plan') openPlan(); else if (o === 'delays') openDelays(); } catch (e) {} };
+  setTimeout(go, 1500);
+})();
 </script>
 </body>
 </html>
