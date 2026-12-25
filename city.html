@@ -107,6 +107,39 @@
   .pm-trips{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:#cbd5e1}
   .pm-trips .ok{color:#86efac}.pm-trips .no{color:#fca5a5}.pm-trips .ex{color:#fde68a}
   .pm-empty{padding:26px 16px;text-align:center;color:#94a3b8;font-size:15px}
+  /* ===== Фиксация долгой стоянки: контекстное меню, форма, журнал ===== */
+  [data-fix]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .ibtn{min-width:36px;min-height:36px;padding:0 8px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px;cursor:pointer;line-height:1}
+  .cm{position:fixed;z-index:9500;display:none;min-width:230px;max-width:300px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;font-size:13px}
+  .cm.show{display:block}
+  .cm .ch{padding:9px 12px;border-bottom:1px solid #1e293b;line-height:1.35}
+  .cm .ch b{font-size:14px;color:#fff}
+  .cm .ch small{display:block;color:#94a3b8;font-size:12px}
+  .cm button{display:block;width:100%;text-align:left;min-height:42px;padding:0 12px;border:0;background:transparent;color:#e2e8f0;font-size:14px;cursor:pointer}
+  .cm button:hover,.cm button:focus-visible{background:#1e293b;outline:none}
+  .cm button.main{color:#fde68a;font-weight:700}
+  .fx-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:12px 16px;font-size:13px}
+  .fx-grid span{color:#94a3b8}
+  .fx-grid b{color:#fff;font-weight:600;word-break:break-word}
+  .fx-form{display:flex;flex-direction:column;gap:8px;padding:0 16px 12px}
+  .fx-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
+  .fx-form select,.fx-form input{min-height:40px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:14px;padding:0 10px}
+  .fx-act{display:flex;gap:8px;justify-content:flex-end;padding:0 16px 16px;flex-wrap:wrap}
+  .fx-act button,.dl-bar button{min-height:40px;padding:0 16px;border-radius:9px;border:0;font-weight:700;font-size:14px;cursor:pointer}
+  .b-pri{background:#38bdf8;color:#0f172a}.b-sec{background:#1e293b;color:#e2e8f0}
+  .fx-msg{padding:0 16px 10px;font-size:13px;min-height:18px}
+  .fx-msg.err{color:#fca5a5}.fx-msg.ok{color:#86efac}
+  .dl-bar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:10px 16px}
+  .dl-bar label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#94a3b8}
+  .dl-bar input[type=date]{min-height:38px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;padding:0 8px;color-scheme:dark}
+  .dl-bar .chk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#cbd5e1;min-height:38px}
+  .dl-wrap{overflow:auto;padding:0 16px 16px}
+  .dl-t{width:100%;border-collapse:collapse;font-size:12.5px;min-width:820px}
+  .dl-t th{position:sticky;top:0;background:#0f172a;color:#94a3b8;text-align:left;font-weight:600;padding:6px;border-bottom:1px solid #334155;white-space:nowrap}
+  .dl-t td{padding:6px;border-bottom:1px solid #1e293b;vertical-align:top}
+  .dl-t td.m{font-weight:800;color:#fca5a5;white-space:nowrap}
+  .dl-t .x{border:0;background:transparent;color:#64748b;font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
+  .dl-t .x:hover{color:#fca5a5}
   .plate.stale,.tag.stale{background:#475569 !important;color:#cbd5e1 !important;border:1px dashed #94a3b8 !important;font-style:italic}
   .plate.more{background:#475569;font-weight:700}
   .no-signal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center}
@@ -231,6 +264,34 @@
     <div class="pm-list" id="pm-list"></div>
   </div>
 </div>
+<div class="cm" id="cm" role="menu"></div>
+<div class="pm" id="fx" role="dialog" aria-modal="true" aria-labelledby="fx-title">
+  <div class="pm-box" style="max-width:520px">
+    <div class="pm-head"><h2 id="fx-title">Зафиксировать задержку</h2><button class="pm-x" aria-label="Закрыть" onclick="closeFix()">×</button></div>
+    <div class="fx-grid" id="fx-grid"></div>
+    <div class="fx-form">
+      <label>Что случилось<select id="fx-type"><option>Долгая погрузка</option><option>Долгая выгрузка</option><option>Долгая стоянка без выезда</option><option>Другое</option></select></label>
+      <label>Комментарий<input id="fx-com" maxlength="300" placeholder="необязательно"></label>
+      <label>Кто фиксирует<input id="fx-who" maxlength="60" placeholder="ваше имя, запомнится"></label>
+    </div>
+    <div class="fx-msg" id="fx-msg" role="status"></div>
+    <div class="fx-act"><button class="b-sec" onclick="closeFix()">Отмена</button><button class="b-pri" id="fx-save" onclick="saveFix()">Записать</button></div>
+  </div>
+</div>
+<div class="pm" id="dl" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="pm-box" style="max-width:1200px">
+    <div class="pm-head"><h2 id="dl-title">Зафиксированные задержки</h2><button class="pm-x" aria-label="Закрыть" onclick="closeDelays()">×</button></div>
+    <div class="dl-bar">
+      <label>С<input type="date" id="dl-from"></label>
+      <label>По<input type="date" id="dl-to"></label>
+      <label class="chk"><input type="checkbox" id="dl-all" onchange="drawDelays()"> все города</label>
+      <button class="b-sec" onclick="loadDelays()">Показать</button>
+      <button class="b-pri" onclick="exportDelays()">Excel</button>
+    </div>
+    <div class="fx-msg" id="dl-msg" role="status"></div>
+    <div class="dl-wrap" id="dl-list"></div>
+  </div>
+</div>
 <div class="tip" id="tip" role="tooltip"></div>
 <div class="no-signal" id="no-signal"><div class="no-signal-box">
   <h1>⚠ НЕТ СИГНАЛА</h1><p>Проверьте сборщик «Город»: открыта ли вкладка системы и выполнен ли вход</p><div class="sub" id="no-signal-detail"></div>
@@ -238,7 +299,7 @@
 
 <div class="col left">
   <div class="header">
-    <div class="top" style="gap:8px"><span class="title">Внутригородской мониторинг</span><button class="pbtn" onclick="openPlan()">Проверить план</button><select id="city-sel" class="city" onchange="onCity(this.value)"></select></div>
+    <div class="top" style="gap:8px"><span class="title">Внутригородской мониторинг</span><button class="pbtn" onclick="openPlan()">Проверить план</button><button class="ibtn" title="Зафиксированные задержки" aria-label="Зафиксированные задержки" onclick="openDelays()">📌</button><select id="city-sel" class="city" onchange="onCity(this.value)"></select></div>
     <div class="meta" id="time">—</div>
     <div class="meta" id="count">Загрузка...</div>
     <div class="stat-row" id="stats"></div>
@@ -351,7 +412,7 @@ function renderAlerts() {
 // маркеры: ⏱N — задержка выезда; +N (жёлтый) — опоздал на постановку; мигает — приехал вовремя, но не выехал
 const marks = (p) => (p.dl > 0 ? `<span class="mk">⏱${p.dl}</span>` : '') + (p.al > 0 ? `<span class="mk a">+${p.al}</span>` : '');
 // всплывающая подсказка по номеру: маршрут, факт приезда, план выезда
-const tipOf = (p) => !p ? '' : !p.rt ? 'Нет подробностей: обновите «Сборщик Город» до версии 1.6' : [
+const tipOf = (p) => !p ? '' : !p.rt ? 'Нет подробностей: обновите «Сборщик Город» до версии 1.8' : [
   p.rt,
   p.drv ? 'Водитель: ' + p.drv : '',
   p.fa ? 'Приезд факт: ' + p.fa + (p.al > 0 ? ' (опоздание +' + p.al + ' мин)' : '') : '',
@@ -362,7 +423,7 @@ const tipOf = (p) => !p ? '' : !p.rt ? 'Нет подробностей: обн�
   p.st ? 'Статус рейса: ' + p.st : '',
   p.sl ? 'Похоже, зависла: нет отметки выезда' : ''
 ].filter(Boolean).join('\n');
-const tipAttr = (p) => { const t = tipOf(p); return t ? ` data-tip="${esc(t)}"` : ''; };
+const tipAttr = (p) => { const t = tipOf(p); return (t ? ` data-tip="${esc(t)}"` : '') + (p && p.pt ? fixAttr(p.n, p.id) : ''); };
 (function initTip() {
   const tip = document.getElementById('tip');
   let pinned = null;
@@ -406,7 +467,7 @@ function renderDeps() {
   box.style.display = list.length ? '' : 'none';
   if (!list.length) return;
 
-  const row = (x) => `<div class="dep ${x.crit ? 'crit' : ''} ${x.onTime ? 'ontime' : ''}"><b>${esc(x.pt)}</b><b>${esc(x.car)}</b>
+  const row = (x) => `<div class="dep ${x.crit ? 'crit' : ''} ${x.onTime ? 'ontime' : ''}"${fixAttr(x.car, x.trip)}><b>${esc(x.pt)}</b><b>${esc(x.car)}</b>
     <div class="why">${esc(x.drv)} · план ${esc(x.plan)}${x.to ? ' → ' + esc(x.to) : ''} · ${esc(depWhy(x))}</div><span class="ov">+${x.over} мин</span></div>`;
   const pgs = paged(el, 'deps', list, (part) => part.map(row).join(''));
   $('deps-h').innerHTML = `⛔ ЗАДЕРЖКА ВЫЕЗДА · ${list.length}<span class="pg">${pgs}</span>`;
@@ -559,7 +620,176 @@ function renderPlan() {
   }).join('');
 }
 
+// ===== Фиксация долгой погрузки / выгрузки =====
+// Записи копятся в Google-таблице через отдельный веб-скрипт (delays.gs). Вставьте сюда его адрес после развёртывания.
+const DELAY_URL = 'https://script.google.com/macros/s/AKfycbwZ5Qqryb-nnmxpbR_UKL8AibVg9RY949Ca-tJd83uhvX89lWMDxrdk3mQP0R4f0b8F/exec';
+const DELAY_TOKEN = 'zd7Kq2';
+let fixCur = null, cmAt = 0, dlRows = [];
+const two = (x) => String(x).padStart(2, '0');
+const dmy = (d) => `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`;
+const isoD = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+// подписываем каждую машину на плитке названием точки — нужно для записи «где стояла»
+function annotatePts() {
+  (data && data.cities || []).forEach((c) => (c.tiles || []).forEach((t) => t.c.forEach((p) => { p.pt = t.l; p.pk = t.k; })));
+}
+const fixAttr = (n, id) => ` data-fix="${esc(n)}|${esc(id || '')}"`;
+function findFix(key) {
+  const [n, id] = String(key).split('|'), c = cityObj();
+  if (!c) return null;
+  let hit = null;
+  (c.tiles || []).forEach((t) => t.c.forEach((p) => { if ((id && p.id === id) || (!hit && p.n === n)) hit = p; }));
+  if (!hit) return null;
+  const dep = (c.dep || []).find((x) => (id && x.trip === id) || x.car === n);
+  return { p: hit, trip: hit.id || (dep && dep.trip) || '' };
+}
+const stoodMin = (p) => p.ts ? Math.max(0, Math.round((Date.now() - p.ts) / 60000)) : 0;
+const fmtMin = (m) => m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : m + ' мин';
+function closeCm() { $('cm').classList.remove('show'); }
+function openCm(key, x, y) {
+  if (Date.now() - cmAt < 700) return;
+  const f = findFix(key);
+  if (!f) return;
+  cmAt = Date.now(); fixCur = f;
+  const tip = $('tip'); if (tip) tip.style.display = 'none';
+  const p = f.p, m = $('cm');
+  m.innerHTML = `<div class="ch"><b>${esc(p.n)}</b> · ${esc(p.pt || '')}<small>${p.pk === 'hub' ? 'на хабе' : 'на точке'} ${fmtMin(stoodMin(p))}${p.st ? ' · ' + esc(p.st) : ''}</small></div>
+    <button class="main" role="menuitem" onclick="openFix()">📌 Зафиксировать задержку</button>
+    <button role="menuitem" onclick="closeCm();openDelays()">Журнал задержек</button>
+    <button role="menuitem" onclick="closeCm()">Отмена</button>`;
+  m.classList.add('show');
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(6, Math.min(x, innerWidth - w - 6)) + 'px';
+  m.style.top = Math.max(6, Math.min(y, innerHeight - h - 6)) + 'px';
+  const b = m.querySelector('button.main'); if (b) b.focus();
+}
+(function initCm() {
+  document.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest && e.target.closest('[data-fix]');
+    if (!el) return;
+    e.preventDefault();
+    openCm(el.getAttribute('data-fix'), e.clientX, e.clientY);
+  });
+  // долгое нажатие на телефоне (на случай, если браузер не присылает contextmenu)
+  let lp = null, lpXY = null;
+  document.addEventListener('touchstart', (e) => {
+    const el = e.target.closest && e.target.closest('[data-fix]');
+    if (!el || e.touches.length !== 1) return;
+    const t = e.touches[0]; lpXY = [t.clientX, t.clientY];
+    lp = setTimeout(() => { lp = null; openCm(el.getAttribute('data-fix'), lpXY[0], lpXY[1]); }, 600);
+  }, { passive: true });
+  const cancel = () => { if (lp) { clearTimeout(lp); lp = null; } };
+  document.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (lpXY && (Math.abs(t.clientX - lpXY[0]) > 10 || Math.abs(t.clientY - lpXY[1]) > 10)) cancel(); }, { passive: true });
+  document.addEventListener('touchend', cancel);
+  // клик сразу после открытия меню (отпускание пальца) не должен его закрывать
+  document.addEventListener('click', (e) => { if (Date.now() - cmAt > 400 && !(e.target.closest && e.target.closest('#cm'))) closeCm(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCm(); closeFix(); closeDelays(); } });
+  document.addEventListener('scroll', closeCm, true);
+  document.addEventListener('click', (e) => { if (e.target && (e.target.id === 'fx' || e.target.id === 'dl')) { closeFix(); closeDelays(); } });
+})();
+function openFix() {
+  closeCm();
+  const f = fixCur; if (!f) return;
+  const p = f.p, mins = stoodMin(p);
+  f.rec = { day: dmy(new Date()), city: curCity, trip: f.trip, car: p.n, drv: p.drv || '', rt: p.rt || '', pt: p.pt || '',
+            kind: p.pk === 'hub' ? 'Хаб' : 'Точка', fa: p.fa || '', pa: p.pa || '', pd: p.pd || '', mins, st: p.st || '', al: p.al || 0 };
+  const r = f.rec;
+  $('fx-grid').innerHTML = [['Рейс', r.trip || '<span style="color:#fca5a5">нет номера — обновите сборщик до 1.8</span>'], ['Машина', esc(r.car)], ['Водитель', esc(r.drv) || '—'],
+    ['Маршрут', esc(r.rt) || '—'], ['Где стоит', esc(r.pt) + ' (' + r.kind.toLowerCase() + ')'], ['Приезд факт', esc(r.fa) + (r.al ? ' · опоздал на ' + r.al + ' мин' : r.pa ? ' · вовремя' : '')],
+    ['Стоит', '<b style="color:#fca5a5">' + fmtMin(mins) + '</b>'], ['Статус', esc(r.st) || '—']]
+    .map(([k, v]) => `<span>${k}</span><b>${k === 'Рейс' && r.trip ? esc(v) : v}</b>`).join('');
+  $('fx-type').value = r.kind === 'Хаб' ? 'Долгая выгрузка' : 'Долгая погрузка';
+  $('fx-com').value = '';
+  try { $('fx-who').value = localStorage.getItem('fixWho') || ''; } catch (e) {}
+  $('fx-msg').textContent = ''; $('fx-msg').className = 'fx-msg';
+  $('fx-save').disabled = !r.trip;
+  $('fx').classList.add('show');
+}
+function closeFix() { $('fx').classList.remove('show'); }
+async function saveFix() {
+  const f = fixCur, msg = $('fx-msg');
+  if (!f || !f.rec || !f.rec.trip) return;
+  if (!DELAY_URL) { msg.className = 'fx-msg err'; msg.textContent = 'Не настроена таблица: впишите адрес веб-скрипта в DELAY_URL.'; return; }
+  const who = $('fx-who').value.trim();
+  try { localStorage.setItem('fixWho', who); } catch (e) {}
+  const rec = Object.assign({}, f.rec, { type: $('fx-type').value, com: $('fx-com').value.trim(), who });
+  $('fx-save').disabled = true; msg.className = 'fx-msg'; msg.textContent = 'Записываю…';
+  try {
+    const res = await fetch(DELAY_URL, { method: 'POST', body: JSON.stringify({ token: DELAY_TOKEN, action: 'add', rec }) });
+    const o = await res.json();
+    if (!o.ok) throw new Error(o.error || 'ошибка');
+    msg.className = 'fx-msg ok'; msg.textContent = o.updated ? '✓ Обновлено: этот рейс на этой точке уже был записан' : '✓ Записано в таблицу';
+    setTimeout(closeFix, 1200);
+  } catch (e) {
+    msg.className = 'fx-msg err'; msg.textContent = 'Не удалось записать: ' + e.message; $('fx-save').disabled = false;
+  }
+}
+// ----- журнал -----
+function openDelays() {
+  const to = new Date(), from = new Date(); from.setDate(from.getDate() - 6);
+  if (!$('dl-from').value) $('dl-from').value = isoD(from);
+  if (!$('dl-to').value) $('dl-to').value = isoD(to);
+  $('dl').classList.add('show');
+  loadDelays();
+}
+function closeDelays() { $('dl').classList.remove('show'); }
+async function loadDelays() {
+  const msg = $('dl-msg');
+  if (!DELAY_URL) { msg.className = 'fx-msg err'; msg.textContent = 'Не настроена таблица: впишите адрес веб-скрипта в DELAY_URL.'; $('dl-list').innerHTML = ''; return; }
+  msg.className = 'fx-msg'; msg.textContent = 'Загружаю…';
+  try {
+    const u = `${DELAY_URL}?token=${encodeURIComponent(DELAY_TOKEN)}&action=list&from=${$('dl-from').value}&to=${$('dl-to').value}`;
+    const o = await (await fetch(u)).json();
+    if (!o.ok) throw new Error(o.error || 'ошибка');
+    dlRows = o.rows || []; msg.textContent = '';
+    drawDelays();
+  } catch (e) { msg.className = 'fx-msg err'; msg.textContent = 'Не удалось загрузить: ' + e.message; }
+}
+const dlCols = [['day', 'Дата'], ['at', 'Записано'], ['city', 'Город'], ['trip', 'Рейс'], ['car', 'Машина'], ['drv', 'Водитель'], ['rt', 'Маршрут'], ['pt', 'Где стояла'],
+  ['fa', 'Приезд'], ['mins', 'Стояла, мин'], ['st', 'Статус'], ['type', 'Что случилось'], ['com', 'Комментарий'], ['who', 'Кто']];
+const dlShown = () => $('dl-all').checked ? dlRows : dlRows.filter((r) => r.city === curCity);
+function drawDelays() {
+  const rows = dlShown();
+  $('dl-title').textContent = 'Зафиксированные задержки · ' + ($('dl-all').checked ? 'все города' : curCity) + ' · ' + rows.length;
+  if (!rows.length) { $('dl-list').innerHTML = '<div class="pm-empty">За этот период записей нет</div>'; return; }
+  $('dl-list').innerHTML = `<table class="dl-t"><thead><tr>${dlCols.filter(([k]) => k !== 'city' || $('dl-all').checked).map(([, l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>` +
+    rows.map((r) => `<tr>${dlCols.filter(([k]) => k !== 'city' || $('dl-all').checked).map(([k]) => k === 'mins' ? `<td class="m">${fmtMin(+r.mins || 0)}</td>` : `<td>${esc(r[k] == null ? '' : String(r[k]))}</td>`).join('')}
+      <td><button class="x" title="Удалить запись" aria-label="Удалить запись" onclick="delDelay('${esc(r.key)}')">×</button></td></tr>`).join('') + '</tbody></table>';
+}
+async function delDelay(key) {
+  if (!confirm('Удалить эту запись из таблицы?')) return;
+  try {
+    const o = await (await fetch(`${DELAY_URL}?token=${encodeURIComponent(DELAY_TOKEN)}&action=del&key=${encodeURIComponent(key)}`)).json();
+    if (!o.ok) throw new Error(o.error || 'ошибка');
+    dlRows = dlRows.filter((r) => r.key !== key); drawDelays();
+  } catch (e) { $('dl-msg').className = 'fx-msg err'; $('dl-msg').textContent = 'Не удалось удалить: ' + e.message; }
+}
+function loadXlsx() {
+  return window.XLSX ? Promise.resolve() : new Promise((ok, bad) => {
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = ok; s.onerror = bad; document.head.appendChild(s);
+  });
+}
+async function exportDelays() {
+  const rows = dlShown();
+  if (!rows.length) { $('dl-msg').className = 'fx-msg err'; $('dl-msg').textContent = 'Нечего выгружать'; return; }
+  const aoa = [dlCols.map(([, l]) => l)].concat(rows.map((r) => dlCols.map(([k]) => k === 'mins' ? (+r.mins || 0) : (r[k] == null ? '' : String(r[k])))));
+  const name = `Задержки_${$('dl-from').value}_${$('dl-to').value}`;
+  try {
+    await loadXlsx();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [10, 16, 10, 12, 11, 22, 34, 14, 8, 11, 14, 22, 30, 14].map((w) => ({ wch: w }));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: aoa[0].length - 1 } }) };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Задержки');
+    XLSX.writeFile(wb, name + '.xlsx');
+  } catch (e) {
+    // запасной вариант без библиотеки: CSV, открывается в Excel
+    const csv = '\ufeff' + aoa.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; a.click();
+  }
+}
+
 function render() {
+  annotatePts();
   $('err').textContent = ''; if ($('m-err')) $('m-err').textContent = '';
   fillCitySelect();
   const t = 'ОБНОВЛЕНО: ' + new Date(data.updatedAt).toLocaleTimeString('ru-RU');

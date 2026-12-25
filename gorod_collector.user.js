@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Сборщик Город
 // @namespace    gorod-collector
-// @version      1.7
+// @version      1.8
 // @updateURL    https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @downloadURL  https://dispdash.kyransyncro.asia/gorod_collector.user.js
 // @description  Фоновый сборщик городского монитора: раз в минуту тихо обновляет данные, работает на любой открытой странице системы.
@@ -18,7 +18,7 @@
   const RELAY_URL = 'https://script.google.com/macros/s/AKfycbwQ5L-KaRgs4NGxzjuUKydye-n4PdzJcunz_yFl5l7Nvta5LIA6GHTxZcA_8IbKTEqWTg/exec';
   const RELAY_TOKEN = 'aV4$rUd8';
   const APP = '600', PAGE = '148', REGION_STATIC = 'rep_plan2';
-  const VER = '1.7';
+  const VER = '1.8';
   const INTERVAL_MS = 60000;
   const STALE_MIN = 720;      // отметка без выезда старше 12 ч не показывается совсем
   const STALE_MARK_MIN = 240; // старше 4 ч без выезда (или рейс уже завершён) — показываем как «зависшую»
@@ -270,7 +270,7 @@
               c: [],
             }),
             o.tiles.get(r.key).c.push({ n: e, cl: sl ? "stale" : i, ts: t.ts, al: al, dl: dl, cr: cr, sl: sl,
-              rt: n.segs.join(" - "), fa: d(new Date(t.ts)), pa: pa ? d(pa) : "", pd: a ? d(a) : "", drv: n.drv, st: n.st }),
+              rt: n.segs.join(" - "), fa: d(new Date(t.ts)), pa: pa ? d(pa) : "", pd: a ? d(a) : "", drv: n.drv, st: n.st, id: n.id }),
             o.cars.set(e, 1));
         } else {
           if (n.done) return;
