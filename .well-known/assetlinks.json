@@ -1,1 +1,9 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "cuty_dash.zam.kz",
+        "sha256_cert_fingerprints": ["16:88:39:A8:33:FE:01:88:EB:24:C3:37:7D:E1:04:BB:81:89:37:AD:FA:34:98:79:4D:E7:24:AA:EA:4B:71:9E"]
+      }
+    }]
 
