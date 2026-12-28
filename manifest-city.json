@@ -20,7 +20,7 @@
     { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Проверить план", "short_name": "План", "url": "/city-mobile.html?open=plan", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Журнал задержек", "short_name": "Задержки", "url": "/city-mobile.html?open=delays", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Проверить план", "short_name": "План", "url": "/city-mobile.html?open=plan", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Журнал задержек", "short_name": "Задержки", "url": "/city-mobile.html?open=delays", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }
