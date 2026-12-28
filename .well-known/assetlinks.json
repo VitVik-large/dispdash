@@ -2,8 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "cuty_dash.zam.kz",
-        "sha256_cert_fingerprints": ["16:88:39:A8:33:FE:01:88:EB:24:C3:37:7D:E1:04:BB:81:89:37:AD:FA:34:98:79:4D:E7:24:AA:EA:4B:71:9E"]
+        "package_name": "asia.kyransyncro.dispdash.twa",
+        "sha256_cert_fingerprints": ["96:9D:1E:54:E9:13:A3:03:0C:CB:07:1F:29:60:D0:69:84:9E:93:59:83:A1:79:06:CD:30:C0:9F:5B:C2:12:40"]
       }
     }]
-
