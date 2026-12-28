@@ -72,6 +72,14 @@
   .ptile .pc{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:3px;min-height:0}
   .ptile .plate{width:100%;overflow:hidden;text-overflow:ellipsis}
   .ptile.dim{opacity:.38}
+  .header .htop{gap:10px}
+  .header .htop .title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .header .htop select.city{flex:0 1 160px;min-width:96px;max-width:45%;text-overflow:ellipsis}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+  .hmeta{min-width:0}
+  .htools{display:flex;gap:6px;flex-shrink:0}
+  .htools .pbtn{min-height:34px;font-size:13px;padding:0 12px;border-width:1px}
+  .htools .ibtn{min-width:34px;min-height:34px;font-size:15px}
   select.city{background:#0f172a;color:#fff;border:2px solid #38bdf8;border-radius:8px;padding:4px 8px;font-size:16px;font-weight:bold}
 
   .zone{background:#1e293b;border:2px solid #334155;border-radius:14px;padding:9px;display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -299,9 +307,11 @@
 
 <div class="col left">
   <div class="header">
-    <div class="top" style="gap:8px"><span class="title">Внутригородской мониторинг</span><button class="pbtn" onclick="openPlan()">Проверить план</button><button class="ibtn" title="Зафиксированные задержки" aria-label="Зафиксированные задержки" onclick="openDelays()">📌</button><select id="city-sel" class="city" onchange="onCity(this.value)"></select></div>
-    <div class="meta" id="time">—</div>
-    <div class="meta" id="count">Загрузка...</div>
+    <div class="top htop"><span class="title">Городской монитор</span><select id="city-sel" class="city" aria-label="Город" onchange="onCity(this.value)"></select></div>
+    <div class="hrow">
+      <div class="hmeta"><div class="meta" id="time">—</div><div class="meta" id="count">Загрузка...</div></div>
+      <div class="htools"><button class="pbtn" onclick="openPlan()">Проверить план</button><button class="ibtn" title="Зафиксированные задержки" aria-label="Зафиксированные задержки" onclick="openDelays()">📌</button></div>
+    </div>
     <div class="stat-row" id="stats"></div>
   </div>
   <div class="cities" id="cities"></div>
