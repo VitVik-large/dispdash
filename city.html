@@ -148,6 +148,30 @@
   .dl-t td.m{font-weight:800;color:#fca5a5;white-space:nowrap}
   .dl-t .x{border:0;background:transparent;color:#64748b;font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
   .dl-t .x:hover{color:#fca5a5}
+  /* ===== Схема хаба (визуализация) ===== */
+  .vz-box{max-width:1180px;height:94vh;max-height:94vh}
+  .vz-main{flex:1;display:flex;min-height:0}
+  .vz-cv{flex:1;min-width:0;position:relative;background:#121416;border-bottom-left-radius:16px;overflow:hidden}
+  .vz-cv canvas{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+  .vz-side{width:290px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;padding:12px;border-left:1px solid #1e293b;min-height:0}
+  .vz-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .vz-stats div{background:#1e293b;border-radius:9px;padding:6px 8px;font-size:11px;color:#94a3b8}
+  .vz-stats b{display:block;font-size:18px;color:#fff}
+  .vz-search{display:flex;gap:6px}
+  .vz-search input{flex:1;min-width:0;min-height:36px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:14px;padding:0 10px}
+  .vz-search button{min-width:36px;min-height:36px;border:0;border-radius:9px;background:#1e293b;color:#cbd5e1;font-size:15px;cursor:pointer}
+  .vz-st{font-size:12px;min-height:16px;color:#94a3b8}.vz-st.ok{color:#86efac}.vz-st.no{color:#fca5a5}
+  .vz-trk{display:none;background:#0b2a1f;border:1px solid #166534;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5}
+  .vz-trk b{color:#86efac;font-size:14px}
+  .vz-trk span{color:#94a3b8}
+  .vz-log{flex:1;min-height:0;overflow:auto;font-size:12px;line-height:1.45;border-top:1px solid #1e293b;padding-top:6px}
+  .vz-log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .vz-log .in{color:#93c5fd}.vz-log .out{color:#86efac}.vz-log .dock{color:#fdba74}
+  .vz-leg{font-size:11px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:4px 10px}
+  .vz-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .vz-tip{position:fixed;z-index:9600;display:none;pointer-events:none;background:rgba(5,15,30,.97);border:1px solid #38bdf8;border-radius:8px;padding:8px 12px;font-size:12px;color:#cbd5e1;min-width:220px;max-width:320px;line-height:1.5}
+  .vz-tip b{color:#38bdf8;font-size:14px}
+  .vz-tip span{color:#64748b}
   .plate.stale,.tag.stale{background:#475569 !important;color:#cbd5e1 !important;border:1px dashed #94a3b8 !important;font-style:italic}
   .plate.more{background:#475569;font-weight:700}
   .no-signal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center}
@@ -300,6 +324,23 @@
     <div class="dl-wrap" id="dl-list"></div>
   </div>
 </div>
+<div class="pm" id="vz" role="dialog" aria-modal="true" aria-labelledby="vz-title">
+  <div class="pm-box vz-box">
+    <div class="pm-head"><h2 id="vz-title">Схема хаба</h2><button class="pm-x" aria-label="Закрыть" onclick="closeVisio()">×</button></div>
+    <div class="vz-main">
+      <div class="vz-cv" id="vz-wrap"><canvas id="vz-cv" aria-label="Схема хаба с машинами"></canvas></div>
+      <div class="vz-side">
+        <div class="vz-stats" id="vz-stats"></div>
+        <div class="vz-search"><input id="vz-q" placeholder="Госномер…" oninput="vzSearch(false)" onkeydown="if(event.key==='Enter')vzSearch(true)"><button title="Найти" aria-label="Найти" onclick="vzSearch(true)">🔍</button><button title="Сбросить" aria-label="Сбросить поиск" onclick="vzClear()">✕</button></div>
+        <div class="vz-st" id="vz-st" role="status"></div>
+        <div class="vz-trk" id="vz-trk"></div>
+        <div class="vz-leg"><span><i style="background:#f97316"></i>погрузка/выгрузка</span><span><i style="background:#38bdf8"></i>на хабе</span><span><i style="background:#ef4444"></i>выезд просрочен</span><span><i style="background:#64748b"></i>зависла</span></div>
+        <div class="vz-log" id="vz-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="vz-tip" id="vz-tip"></div>
 <div class="tip" id="tip" role="tooltip"></div>
 <div class="no-signal" id="no-signal"><div class="no-signal-box">
   <h1>⚠ НЕТ СИГНАЛА</h1><p>Проверьте сборщик «Город»: открыта ли вкладка системы и выполнен ли вход</p><div class="sub" id="no-signal-detail"></div>
@@ -310,7 +351,7 @@
     <div class="top htop"><span class="title">Городской монитор</span><select id="city-sel" class="city" aria-label="Город" onchange="onCity(this.value)"></select></div>
     <div class="hrow">
       <div class="hmeta"><div class="meta" id="time">—</div><div class="meta" id="count">Загрузка...</div></div>
-      <div class="htools"><button class="pbtn" onclick="openPlan()">Проверить план</button><button class="ibtn" title="Зафиксированные задержки" aria-label="Зафиксированные задержки" onclick="openDelays()">📌</button></div>
+      <div class="htools"><button class="pbtn" onclick="openPlan()">Проверить план</button><button class="ibtn" title="Зафиксированные задержки" aria-label="Зафиксированные задержки" onclick="openDelays()">📌</button><button class="ibtn" title="Схема хаба" aria-label="Схема хаба" onclick="openVisio()">🗺</button></div>
     </div>
     <div class="stat-row" id="stats"></div>
   </div>
@@ -798,6 +839,216 @@ async function exportDelays() {
   }
 }
 
+// ===== Схема хаба: машины заезжают / встают на рампы / выезжают (на основе VisioHUB) =====
+const VZ_IMG = 'hub-almaty.jpg', VZ_W = 696, VZ_H = 1106;
+const VZ_HUB_TILES = ['Cargo', 'Parcel', 'Хаб', 'Возвраты'];     // плитки, которые физически на HUB Almaty
+const vzImg = new Image();
+const VZ = { rot: false, labels: [], open: false, trucks: new Map(), raf: 0, scale: 1, ox: 0, oy: 0, q: '', tracked: null, hover: null, log: [], dpr: 1 };
+const TS = 0.6, TRL = 45 * TS, TWD = 24 * TS, CBL = 15 * TS, ROAD_X = 82;
+function vzSlots(p1, p2, n) { const s = []; for (let i = 0; i < n; i++) s.push({ x: Math.round(p1.x + (p2.x - p1.x) * i / (n - 1)), y: Math.round(p1.y + (p2.y - p1.y) * i / (n - 1)), by: null }); return s; }
+const vzPark = vzSlots({ x: 35, y: 150 }, { x: 35, y: 1000 }, 50);
+const vzWest = [...vzSlots({ x: 187, y: 600 }, { x: 187, y: 680 }, 5), ...vzSlots({ x: 187, y: 710 }, { x: 187, y: 780 }, 4), ...vzSlots({ x: 187, y: 830 }, { x: 187, y: 900 }, 4)];
+const vzEast = [...vzSlots({ x: 473, y: 600 }, { x: 473, y: 680 }, 5), ...vzSlots({ x: 473, y: 710 }, { x: 473, y: 790 }, 4),
+  ...vzSlots({ x: 435, y: 820 }, { x: 435, y: 900 }, 4), ...vzSlots({ x: 435, y: 910 }, { x: 435, y: 950 }, 4), ...vzSlots({ x: 435, y: 960 }, { x: 435, y: 990 }, 4)];
+const P_EXIT_WEST = [{ x: 82, y: 913 }, { x: 80, y: 940 }, { x: 88, y: 968 }, { x: 97, y: 998 }, { x: 112, y: 1021 }, { x: 101, y: 1042 }, { x: 73, y: 1048 }, { x: 47, y: 1046 }, { x: -40, y: 1047 }];
+const P_TO_EAST = [{ x: 84, y: 865 }, { x: 83, y: 904 }, { x: 83, y: 943 }, { x: 95, y: 992 }, { x: 107, y: 1016 }, { x: 125, y: 1042 }, { x: 145, y: 1062 }, { x: 173, y: 1081 }, { x: 204, y: 1084 }, { x: 239, y: 1086 }, { x: 278, y: 1087 }, { x: 320, y: 1087 }, { x: 374, y: 1083 }, { x: 410, y: 1080 }, { x: 444, y: 1077 }, { x: 485, y: 1062 }, { x: 514, y: 1042 }, { x: 526, y: 1014 }, { x: 533, y: 967 }, { x: 533, y: 934 }, { x: 540, y: 890 }, { x: 540, y: 849 }, { x: 550, y: 816 }];
+const P_EXIT_PARCEL = [{ x: 541, y: 834 }, { x: 547, y: 763 }, { x: 559, y: 686 }, { x: 568, y: 614 }, { x: 578, y: 548 }, { x: 587, y: 466 }, { x: 599, y: 385 }, { x: 607, y: 302 }, { x: 616, y: 213 }, { x: 625, y: 127 }, { x: 634, y: 40 }];
+const P_EXIT_CARGO = [{ x: 562, y: 627 }, { x: 572, y: 552 }, { x: 580, y: 471 }, { x: 589, y: 405 }, { x: 595, y: 343 }, { x: 604, y: 288 }, { x: 612, y: 231 }, { x: 616, y: 178 }, { x: 625, y: 40 }];
+
+class VzTruck {
+  constructor(p) { this.x = ROAD_X; this.y = -40; this.a = Math.PI / 2; this.route = []; this.ti = 0; this.wait = 0; this.moving = false;
+    this.slot = null; this.dock = false; this.gone = false; this.leaving = false; this.set(p); }
+  set(p) { this.p = p; this.n = p.n; this.parcel = p.hub === 'Parcel'; }
+  free() { if (this.slot) { this.slot.by = null; this.slot = null; } }
+  takeSlot(dock) {
+    let s = null;
+    if (dock) s = (this.parcel ? vzEast : vzWest).find((x) => !x.by) || (this.parcel ? vzWest : vzEast).find((x) => !x.by);
+    if (!s) { s = vzPark.find((x) => !x.by); dock = false; }
+    if (s) s.by = this.n;
+    return [s, dock];
+  }
+  snap(dock) { const [s, d] = this.takeSlot(dock); this.slot = s; this.dock = d; if (s) { this.x = s.x; this.y = s.y; this.a = 0; } }
+  goTo(dock) {
+    this.free();
+    const [s, d] = this.takeSlot(dock); this.slot = s; this.dock = d;
+    if (!s) return;
+    const r = [];
+    if (Math.abs(this.x - ROAD_X) > 4) r.push({ x: ROAD_X + 10, y: this.y });
+    if (s.x > 300) r.push({ x: ROAD_X, y: Math.max(this.y, 0) }, ...P_TO_EAST, { x: s.x + 80, y: s.y });
+    else r.push({ x: ROAD_X, y: s.y });
+    r.push({ x: s.x, y: s.y, rev: true, wait: 20 });
+    this.route = r; this.ti = 0;
+  }
+  exit() {
+    const east = this.x > 300; this.free(); this.leaving = true;
+    const path = east ? (this.parcel ? P_EXIT_PARCEL : P_EXIT_CARGO) : [{ x: ROAD_X, y: this.y }, ...P_EXIT_WEST];
+    this.route = [{ x: this.x, y: this.y, wait: 25 }, ...path.map((q) => ({ ...q }))]; this.ti = 0;
+  }
+  step() {
+    if (this.wait > 0) { this.wait--; this.moving = false; return; }
+    if (this.ti >= this.route.length) { this.moving = false; if (this.leaving) this.gone = true; return; }
+    const t = this.route[this.ti], dx = t.x - this.x, dy = t.y - this.y, d = Math.hypot(dx, dy);
+    if (d > 3) {
+      this.moving = true;
+      const ta = Math.atan2(dy, dx), da = t.rev ? ta + Math.PI : ta;
+      let df = da - this.a; while (df < -Math.PI) df += 2 * Math.PI; while (df > Math.PI) df -= 2 * Math.PI;
+      this.a += df * 0.15; const sp = t.rev ? 1.6 : 3.2;
+      this.x += Math.cos(ta) * Math.min(sp, d); this.y += Math.sin(ta) * Math.min(sp, d);
+    } else { if (t.wait) this.wait = t.wait; this.ti++; if (this.ti >= this.route.length && !this.leaving) this.a = 0; }
+  }
+  draw(c) {
+    const p = this.p, hl = VZ.q && this.n.toLowerCase().includes(VZ.q.toLowerCase()), tr = VZ.tracked === this.n;
+    if (tr || hl) {
+      c.save(); c.shadowColor = tr ? '#00ff88' : '#ffcc00'; c.shadowBlur = tr ? 22 : 12;
+      c.beginPath(); c.arc(this.x, this.y, TWD * 1.9, 0, 2 * Math.PI); c.strokeStyle = tr ? '#00ff88' : '#ffcc00'; c.lineWidth = tr ? 2.5 : 1.6; c.stroke(); c.restore();
+    }
+    c.save(); c.translate(this.x, this.y); c.rotate(this.a);
+    c.fillStyle = p.sl ? '#555' : '#eee'; c.fillRect(-TRL, -TWD / 2, TRL, TWD);
+    let cab = p.sl ? '#64748b' : p.dl ? '#ef4444' : this.dock || p.cl === 'orange' ? '#f97316' : '#38bdf8';
+    if (tr) cab = '#00ff88'; else if (hl) cab = '#ffcc00';
+    c.fillStyle = cab; c.beginPath();
+    c.moveTo(0, -TWD / 2); c.lineTo(CBL * 0.7, -TWD / 2); c.lineTo(CBL, -TWD / 2 * 0.6); c.lineTo(CBL, TWD / 2 * 0.6); c.lineTo(CBL * 0.7, TWD / 2); c.lineTo(0, TWD / 2); c.closePath();
+    c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 0.8; c.stroke(); c.restore();
+    // у стоящих машин номер сбоку (на стоянке — справа, у западных рамп — слева, у восточных — справа), у едущих — сверху
+    const side = this.moving || this.wait > 0 || !this.slot ? 0 : this.slot.x < 60 ? 1 : this.slot.x < 300 ? -1 : 1;
+    VZ.labels.push({ x: this.x, y: this.y, n: this.n, side, big: tr || hl, col: tr ? '#00ff88' : hl ? '#ffcc00' : p.dl ? '#ff8a8a' : '#fff' });
+  }
+}
+const vzWantDock = (p) => /погрузк|выгрузк|разгрузк/i.test(p.st || '') || p.cl === 'orange';
+function vzCars() {
+  const c = cityObj(), out = new Map();
+  (c && c.tiles || []).forEach((t) => { if (t.k === 'hub' && VZ_HUB_TILES.includes(t.l)) t.c.forEach((p) => { if (!out.has(p.n)) out.set(p.n, Object.assign({ hub: t.l }, p)); }); });
+  return out;
+}
+function vzAddLog(cls, txt) {
+  VZ.log.unshift({ cls, txt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + ' ' + txt });
+  VZ.log.length = Math.min(VZ.log.length, 200);
+  $('vz-log').innerHTML = VZ.log.map((l) => `<div class="${l.cls}">${esc(l.txt)}</div>`).join('');
+}
+function vzSync(initial) {
+  const cars = vzCars();
+  if (initial) { VZ.trucks.clear(); [...vzPark, ...vzWest, ...vzEast].forEach((s) => (s.by = null)); VZ.log = []; }
+  cars.forEach((p, n) => {
+    let t = VZ.trucks.get(n);
+    if (!t || t.leaving) {
+      t = new VzTruck(p); VZ.trucks.set(n, t);
+      if (initial) t.snap(vzWantDock(p)); else { t.goTo(vzWantDock(p)); vzAddLog('in', `${n} заехал на хаб (${p.hub})`); }
+      return;
+    }
+    t.set(p);
+    const want = vzWantDock(p);
+    if (want !== t.dock && !t.moving) { t.goTo(want); if (want) vzAddLog('dock', `${n} встал на рампу`); else vzAddLog('in', `${n} отъехал на стоянку`); }
+  });
+  VZ.trucks.forEach((t, n) => { if (!cars.has(n) && !t.leaving) { t.exit(); vzAddLog('out', `${n} выехал с хаба`); } });
+  if (initial) $('vz-log').innerHTML = '<div>Здесь появятся заезды и выезды, пока окно открыто.</div>';
+  vzStats(); vzTrackPanel();
+}
+function vzStats() {
+  let park = 0, dock = 0, cargo = 0, parcel = 0;
+  VZ.trucks.forEach((t) => { if (t.leaving) return; if (t.dock) dock++; else park++; if (t.parcel) parcel++; else cargo++; });
+  $('vz-stats').innerHTML = `<div>На хабе<b>${park + dock}</b></div><div>На рампах<b>${dock}</b></div><div>Cargo<b>${cargo}</b></div><div>Parcel<b>${parcel}</b></div>`;
+}
+function vzResize() {
+  const w = $('vz-wrap'), cv = $('vz-cv'), dpr = window.devicePixelRatio || 1;
+  const W = w.clientWidth, H = w.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); VZ.dpr = dpr;
+  VZ.rot = false;   // поворот на 90° отключён: при нём номера соседних машин налезают друг на друга
+  const iw = VZ.rot ? VZ_H : VZ_W, ih = VZ.rot ? VZ_W : VZ_H;
+  VZ.scale = Math.min(W / iw, H / ih); VZ.ox = (W - iw * VZ.scale) / 2; VZ.oy = (H - ih * VZ.scale) / 2;
+}
+// координаты схемы -> экран (CSS-пиксели) и обратно
+function vzToScr(x, y) { const s = VZ.scale; return VZ.rot ? [VZ.ox + s * y, VZ.oy + s * (VZ_W - x)] : [VZ.ox + s * x, VZ.oy + s * y]; }
+function vzToImg(X, Y) { const s = VZ.scale; return VZ.rot ? [VZ_W - (Y - VZ.oy) / s, (X - VZ.ox) / s] : [(X - VZ.ox) / s, (Y - VZ.oy) / s]; }
+function vzLoop() {
+  if (!VZ.open) return;
+  const cv = $('vz-cv'), c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#121416'; c.fillRect(0, 0, cv.width, cv.height);
+  const k = VZ.scale * VZ.dpr;
+  if (VZ.rot) c.setTransform(0, -k, k, 0, VZ.ox * VZ.dpr, (VZ.oy + VZ.scale * VZ_W) * VZ.dpr);
+  else c.setTransform(k, 0, 0, k, VZ.ox * VZ.dpr, VZ.oy * VZ.dpr);
+  VZ.labels = [];
+  if (vzImg.complete && vzImg.naturalWidth) c.drawImage(vzImg, 0, 0, VZ_W, VZ_H);
+  c.save(); c.beginPath(); c.rect(0, 0, VZ_W, VZ_H); c.clip();
+  VZ.trucks.forEach((t, n) => { t.step(); if (t.gone) VZ.trucks.delete(n); else t.draw(c); });
+  c.restore();
+  // госномера — в экранных координатах, всегда горизонтально и читаемо
+  c.setTransform(VZ.dpr, 0, 0, VZ.dpr, 0, 0); c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineJoin = 'round';
+  VZ.labels.forEach((l) => {
+    const [X, Y] = vzToScr(l.x, l.y);
+    c.font = `bold ${l.big ? 13 : 11}px Arial`; const w = c.measureText(l.n).width;
+    const off = 22 * VZ.scale + 4;
+    let tx = X - w / 2, ty = Y - 13;
+    if (l.side && !VZ.rot) { tx = l.side > 0 ? X + off : X - off - w; ty = Y + 4; }
+    else if (l.side && VZ.rot) { tx = X - w / 2; ty = l.side > 0 ? Y - off : Y + off + 10; }
+    c.strokeText(l.n, tx, ty); c.fillStyle = l.col; c.fillText(l.n, tx, ty);
+  });
+  VZ.raf = requestAnimationFrame(vzLoop);
+}
+function vzAt(e) {
+  const r = $('vz-cv').getBoundingClientRect(), [x, y] = vzToImg(e.clientX - r.left, e.clientY - r.top);
+  let hit = null, best = TWD * 1.6;
+  VZ.trucks.forEach((t) => { const d = Math.hypot(t.x - x, t.y - y); if (!t.leaving && d < best) { best = d; hit = t; } });
+  return hit;
+}
+function vzTipHtml(t) {
+  const p = t.p, mins = p.ts ? Math.round((Date.now() - p.ts) / 60000) : 0;
+  return `<b>${esc(t.n)}</b> · ${esc(p.hub)}<br><span>Статус</span> ${esc(p.st || '—')}${t.dock ? ' · на рампе' : ' · на стоянке'}<br>` +
+    `<span>На хабе</span> ${p.ts ? fmtMin(Math.max(0, mins)) : '—'}${p.fa ? ' · с ' + esc(p.fa) : ''}<br>` +
+    (p.pd ? `<span>Выезд план</span> ${esc(p.pd)}${p.dl ? ' · <b style="color:#fca5a5;font-size:12px">просрочен</b>' : ''}<br>` : '') +
+    (p.drv ? `<span>Водитель</span> ${esc(p.drv)}<br>` : '') + (p.id ? `<span>Рейс</span> ${esc(p.id)}<br>` : '') + (p.rt ? `<span>Маршрут</span> ${esc(p.rt)}` : '');
+}
+function vzTrackPanel() {
+  const el = $('vz-trk'), t = VZ.tracked && VZ.trucks.get(VZ.tracked);
+  if (!VZ.tracked) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = t && !t.leaving ? vzTipHtml(t) : `<b>${esc(VZ.tracked)}</b><br>Покинул хаб`;
+}
+function vzSearch(go) {
+  VZ.q = $('vz-q').value.trim(); const st = $('vz-st');
+  if (!VZ.q) { vzClear(false); return; }
+  const hits = [...VZ.trucks.values()].filter((t) => !t.leaving && t.n.toLowerCase().includes(VZ.q.toLowerCase()));
+  if (go && hits.length) { VZ.tracked = hits[0].n; st.className = 'vz-st ok'; st.textContent = '✓ Найдено: ' + hits[0].n; }
+  else if (hits.length) { st.className = 'vz-st'; st.textContent = `Совпадений: ${hits.length} — Enter, чтобы выделить`; }
+  else { VZ.tracked = null; st.className = 'vz-st no'; st.textContent = 'Не найдено на хабе'; }
+  vzTrackPanel();
+}
+function vzClear(clr = true) { if (clr) $('vz-q').value = ''; VZ.q = ''; VZ.tracked = null; $('vz-st').textContent = ''; vzTrackPanel(); }
+function openVisio() {
+  $('vz').classList.add('show'); VZ.open = true;
+  if (!vzImg.src) vzImg.src = VZ_IMG;
+  vzResize(); vzPrep();
+  cancelAnimationFrame(VZ.raf); vzLoop();
+}
+function closeVisio() { $('vz').classList.remove('show'); VZ.open = false; cancelAnimationFrame(VZ.raf); $('vz-tip').style.display = 'none'; }
+function vzOnData() {
+  if (!VZ.open) return;
+  if (VZ.city !== curCity) { vzPrep(); return; }          // сменили город — рисуем заново без анимации
+  if (!curCity || /алмат/i.test(curCity)) vzSync(false);
+}
+function vzPrep() {
+  VZ.city = curCity; $('vz-title').textContent = 'Схема хаба · ' + (curCity || '');
+  if (curCity && !/алмат/i.test(curCity)) { VZ.trucks.clear(); [...vzPark, ...vzWest, ...vzEast].forEach((s) => (s.by = null)); vzStats(); $('vz-log').innerHTML = '<div>Схема нарисована только для HUB Almaty — выберите Алматы.</div>'; }
+  else vzSync(true);
+}
+(function initVz() {
+  const cv = $('vz-cv'), tip = $('vz-tip');
+  cv.addEventListener('mousemove', (e) => {
+    const t = vzAt(e); cv.style.cursor = t ? 'pointer' : 'default';
+    if (!t) { tip.style.display = 'none'; return; }
+    tip.innerHTML = vzTipHtml(t); tip.style.display = 'block';
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = (e.clientX + 14 + w > innerWidth ? e.clientX - w - 14 : e.clientX + 14) + 'px';
+    tip.style.top = (e.clientY + h > innerHeight ? e.clientY - h - 8 : e.clientY + 8) + 'px';
+  });
+  cv.addEventListener('mouseleave', () => (tip.style.display = 'none'));
+  cv.addEventListener('click', (e) => { const t = vzAt(e); if (t) { VZ.tracked = t.n; $('vz-q').value = t.n; VZ.q = t.n; $('vz-st').className = 'vz-st ok'; $('vz-st').textContent = '✓ Отслеживание: ' + t.n; vzTrackPanel(); } });
+  cv.addEventListener('contextmenu', (e) => { const t = vzAt(e); if (!t) return; e.preventDefault(); e.stopPropagation(); tip.style.display = 'none'; openCm(t.n + '|' + (t.p.id || ''), e.clientX, e.clientY); });
+  addEventListener('resize', () => { if (VZ.open) vzResize(); });
+  setInterval(() => { if (VZ.open) { vzStats(); vzTrackPanel(); } }, 5000);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeVisio(); });
+  document.addEventListener('click', (e) => { if (e.target && e.target.id === 'vz') closeVisio(); });
+})();
+
 function render() {
   annotatePts();
   $('err').textContent = ''; if ($('m-err')) $('m-err').textContent = '';
@@ -808,7 +1059,7 @@ function render() {
   $('count').textContent = 'ЗАГРУЖЕНО: ' + data.total;
   const rows = c ? c.rows : [];
   $('stats').innerHTML = rows.map((r) => `<div>${esc(r.s)}:<b> ${r.v}</b></div>`).join('') || 'Нет рейсов в работе';
-  renderCities(); renderDeps(); renderAlerts(); renderYard(); renderMobile(); renderPlan();
+  renderCities(); renderDeps(); renderAlerts(); renderYard(); renderMobile(); renderPlan(); vzOnData();
 }
 setInterval(() => { renderAlerts(); renderMobile(); }, 20000);
 // листание страниц каждые 10 с
